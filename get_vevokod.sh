@@ -1,28 +1,56 @@
 
 #!/usr/bin/env bash
 
-KEYS=("00208231" "00208235" "00208244")
-
 echo "=========================================="
 echo "          DEV-KEYS ELLENORZES"
 echo "=========================================="
+echo
+echo "Add meg a keresett vevokodokat."
+echo "Elvalaszto lehet: szokoz, vesszo vagy uj sor."
+echo "A bevitel befejezese: CTRL+D"
+echo
 
-# Eredeti parancs végrehajtása
-OUTPUT=$(./get_dev-keys.sh | grep -E '00208231|00208235|00208244' | sort)
-PIPE_STATUS=("${PIPESTATUS[@]}")
+# Bemenet beolvasasa, akar tobb sorban
+INPUT=$(cat)
 
-# Hibakezelés
-if [[ ${PIPE_STATUS[0]} -ne 0 ]]; then
-    echo "[HIBA] A get_dev-keys.sh futtatása sikertelen!"
-    exit 1
-fi
+# Bemenet normalizalasa:
+# vesszo es whitespace egysegesitese
+# duplikatumok eltavolitasa
+mapfile -t KEYS < <(
+    printf '%s\n' "$INPUT" |
+    tr ',[:space:]' '\n' |
+    sed '/^$/d' |
+    sort -u
+)
 
-if [[ ${PIPE_STATUS[1]} -gt 1 ]]; then
-    echo "[HIBA] A grep futtatása sikertelen!"
+if [[ ${#KEYS[@]} -eq 0 ]]; then
+    echo "[HIBA] Nem adtal meg vevokodot!"
     exit 1
 fi
 
 echo
+echo "[INFO] Keresett vevokodok:"
+printf '  %s\n' "${KEYS[@]}"
+echo
+
+# Regex minta osszeallitasa
+PATTERN=$(printf '%s|' "${KEYS[@]}")
+PATTERN=${PATTERN%|}
+
+# Eredeti parancs futtatasa
+OUTPUT=$(./get_dev-keys.sh | grep -E "$PATTERN" | sort)
+PIPE_STATUS=("${PIPESTATUS[@]}")
+
+if [[ ${PIPE_STATUS[0]} -ne 0 ]]; then
+    echo "[HIBA] A get_dev-keys.sh futtatasa sikertelen!"
+    exit 1
+fi
+
+if [[ ${PIPE_STATUS[1]} -gt 1 ]]; then
+    echo "[HIBA] A grep futtatasa sikertelen!"
+    exit 1
+fi
+
 echo "Talalatok:"
 echo "------------------------------------------"
 
@@ -46,10 +74,8 @@ for KEY in "${KEYS[@]}"; do
 
     if (( COUNT == 0 )); then
         echo "[NEM TALALHATO]"
-
     elif (( COUNT > 2 )); then
         echo "[FIGYELEM] 2-nel tobbszor szerepel!"
-
     else
         echo "[OK] Megfelelo elofordulas."
     fi
