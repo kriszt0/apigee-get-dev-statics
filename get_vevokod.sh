@@ -10,16 +10,15 @@ echo "Elvalaszto lehet: szokoz, vesszo vagy uj sor."
 echo "A bevitel befejezese: CTRL+D"
 echo
 
-# Bemenet beolvasasa, akar tobb sorban
+# Bemenet beolvasasa
 INPUT=$(cat)
 
-# Bemenet normalizalasa:
-# vesszo es whitespace egysegesitese
-# duplikatumok eltavolitasa
+# Ures sorok, szokozok, tabulatorok kihagyasa
+# Duplikatumok eltavolitasa
 mapfile -t KEYS < <(
     printf '%s\n' "$INPUT" |
     tr ',[:space:]' '\n' |
-    sed '/^$/d' |
+    sed '/^[[:space:]]*$/d' |
     sort -u
 )
 
@@ -28,16 +27,11 @@ if [[ ${#KEYS[@]} -eq 0 ]]; then
     exit 1
 fi
 
-echo
-echo "[INFO] Keresett vevokodok:"
-printf '  %s\n' "${KEYS[@]}"
-echo
-
 # Regex minta osszeallitasa
 PATTERN=$(printf '%s|' "${KEYS[@]}")
 PATTERN=${PATTERN%|}
 
-# Eredeti parancs futtatasa
+# Adatok lekerese
 OUTPUT=$(./get_dev-keys.sh | grep -E "$PATTERN" | sort)
 PIPE_STATUS=("${PIPESTATUS[@]}")
 
@@ -51,38 +45,36 @@ if [[ ${PIPE_STATUS[1]} -gt 1 ]]; then
     exit 1
 fi
 
-echo "Talalatok:"
-echo "------------------------------------------"
-
-if [[ -n "$OUTPUT" ]]; then
-    printf '%s\n' "$OUTPUT"
-else
-    echo "Nem talalhato egyetlen keresett vevokod sem."
-fi
+ERRORS=0
 
 echo
-echo "Reszletes ellenorzes:"
-echo "------------------------------------------"
+echo "HIBAELLENORZES"
+echo "=========================================="
 
 for KEY in "${KEYS[@]}"; do
 
     COUNT=$(printf '%s\n' "$OUTPUT" |
         awk -v key="$KEY" 'index($0, key) > 0 { count++ } END { print count+0 }')
 
-    printf "\nVevokod: %s\n" "$KEY"
-    printf "Előfordulasok: %s\n" "$COUNT"
-
+    # Csak a hibakat irjuk ki
     if (( COUNT == 0 )); then
-        echo "[NEM TALALHATO]"
+        printf '[NEM TALALHATO] Vevokod: %s\n' "$KEY"
+        ((ERRORS++))
     elif (( COUNT > 2 )); then
-        echo "[FIGYELEM] 2-nel tobbszor szerepel!"
-    else
-        echo "[OK] Megfelelo elofordulas."
+        printf '[FIGYELEM] Vevokod: %s - %s elofordulas (maximum 2)\n' "$KEY" "$COUNT"
+        ((ERRORS++))
     fi
 
 done
 
-echo
+echo "=========================================="
+
+if (( ERRORS == 0 )); then
+    echo "[OK] Minden vevokod megfelelo. Nem talalhato hiba."
+else
+    echo "[HIBA] Osszesen $ERRORS hibas vevokod."
+fi
+
 echo "=========================================="
 echo "             ELLENORZES VEGE"
 echo "=========================================="
