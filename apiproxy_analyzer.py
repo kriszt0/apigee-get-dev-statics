@@ -83,6 +83,16 @@ def parse_args():
         action='store_true',
         help='Csak osszesites'
     )
+    
+    parser.add_argument(
+        '--client-id',
+        help='Client ID szures'
+    )
+
+    parser.add_argument(
+        '--app-name',
+        help='Applikacio neve szerinti szures'
+    )
 
     return parser.parse_args()
 
@@ -154,6 +164,13 @@ def filter_logs(logs, args):
 
         if args.flow:
             if log.get('flow') != args.flow:
+
+        if args.client_id:
+            if log.get('client_id') != args.client_id:
+                continue
+
+        if args.app_name:
+            if log.get('app_name') != args.app_name:
                 continue
 
         timestamp = get_timestamp(log)
