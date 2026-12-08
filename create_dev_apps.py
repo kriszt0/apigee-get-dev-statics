@@ -1,3 +1,6 @@
+
+    
+  
 #!/usr/bin/env python2.7
 # -*- coding: utf-8 -*-
 from __future__ import print_function
@@ -6,6 +9,14 @@ from urllib2 import Request, urlopen
 from urllib2 import HTTPError, URLError
 from urllib import quote
 from urlparse import urlsplit
+
+# ==========================================
+# APIGEE KONFIGURACIO
+# ==========================================
+url = 'https://apigwms.example.hu:8443'
+org = 'mpl'
+dev = 'developer@example.hu'
+user = 'admin@example.hu'
 
 FIELDS = ['név','x-accounting-code','euv-kód','Bankszámlaszám','agreement','nemzetközi','Extrás','Core API-key:','Core API-secret','Sandbox API key','Sandbox API-secret','Kiosztott Ügyfél','Kiosztás Dátuma']
 PRODUCTS = ['MPLAPI','Nyomkovetes']
@@ -49,14 +60,15 @@ except (IOError, OSError, UnicodeError, csv.Error) as e: stop(str(e))
 if not rows: stop('Üres CSV')
 try: tty = open('/dev/tty','r'); tty_out = open('/dev/tty','w')
 except (IOError, OSError): stop('Interaktív terminál szükséges.')
-url = ask('Management URL (HTTPS, /v1 nélkül): ').rstrip('/')
+url = url.rstrip('/')
 parts = urlsplit(url)
 if parts.scheme != 'https' or not parts.hostname or parts.username or parts.password or parts.query or parts.fragment or parts.path: stop('Érvénytelen HTTPS Management URL')
-org = ask('Apigee organization: ')
-dev = ask('Developer e-mail (meglévő tulajdonos): ')
-user = ask('Apigee felhasználónév: ')
 if not all((org,dev,user)) or ':' in user: stop('Hiányzó vagy hibás beállítás')
-password = getpass.getpass('Apigee jelszó: ')
+print('Management URL:', url)
+print('Organization:', org)
+print('Developer:', dev)
+print('User:', user)
+password = getpass.getpass('Apigee password: ')
 if not password: stop('Üres jelszó')
 auth = 'Basic '+base64.b64encode('{}:{}'.format(user,password)); del password
 from urllib2 import build_opener, HTTPSHandler, HTTPRedirectHandler
