@@ -132,8 +132,17 @@ with out:
             elif status!=404 or previous==200:
                 print('[HIBA] Megváltozott állapot vagy HTTP',status,name); counts['error']+=1
             else:
-                attrs={'DisplayName':"{} ({}) '{}' environment".format(row['név'].strip(),row['x-accounting-code'].strip(),env),'CompanySapCode':row['x-accounting-code'].strip(),'environment':env,'quota_enabled':'true','quote_timeunit':'day','quota_interval':'1','quota_limit':'500'}
-                payload={'name':name,'apiProducts':PRODUCTS,'keyExpiresIn':-1,'attributes':[{'name':k,'value':v} for k,v in attrs.items()]}
+                attrs = [
+                    ('DisplayName', "{} ({}) '{}' environment".format(row['név'].strip(), row['x-accounting-code'].strip(), env)),
+                    ('CompanySapCode', row['x-accounting-code'].strip()),
+                    ('environment', env),
+                    ('quota_enabled', 'true'),
+                    ('quota_timeunit', 'day'),
+                    ('quota_interval', '1'),
+                    ('quota_limit', '500'),
+                ]
+                payload = {'name': name, 'apiProducts': PRODUCTS, 'keyExpiresIn': -1,
+                           'attributes': [{'name': k, 'value': v} for k, v in attrs]}
                 status,data=api('POST',apps,payload)
                 if status not in (200,201): raise RuntimeError('Létrehozás HTTP {}'.format(status))
                 credentials=data.get('credentials',[])
