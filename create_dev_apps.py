@@ -11,11 +11,13 @@ from urlparse import urlsplit
 # APIGEE KONFIGURACIO
 # ==========================================
 url = 'https://apigwms.example.hu:8443'
-org = 'mpl'
+org = 'prod-external'
+dev = 'developer@example.hu'
 user = 'admin@example.hu'
 
 FIELDS = ['név','x-accounting-code','euv-kód','Bankszámlaszám','agreement','nemzetközi','Extrás','Core API-key:','Core API-secret','Sandbox API key','Sandbox API-secret','Kiosztott Ügyfél','Kiosztás Dátuma']
-PRODUCTS = ['MPLAPI','Nyomkovetes']
+# A Productok pontos belso neve (kis- es nagybetuerzekeny).
+PRODUCTS = ['mplapi','Nyomkovetes']
 
 def stop(message):
     print('[HIBA]', message, file=sys.stderr); sys.exit(1)
@@ -64,13 +66,12 @@ except (IOError, OSError): stop('Interaktív terminál szükséges.')
 url = url.rstrip('/')
 parts = urlsplit(url)
 if parts.scheme != 'https' or not parts.hostname or parts.username or parts.password or parts.query or parts.fragment or parts.path: stop('Érvénytelen HTTPS Management URL')
-if not all((org,user)) or ':' in user: stop('Hiányzó vagy hibás beállítás')
+if not all((org,dev,user)) or ':' in user: stop('Hiányzó vagy hibás beállítás')
 print('Management URL:', url)
 print('Organization:', org)
+print('Developer:', dev)
 print('User:', user)
 print('Environment:', ', '.join(envs))
-dev = ask('Developer e-mail (meglevo tulajdonos): ')
-if not dev: stop('Hiányzó Developer e-mail')
 password = getpass.getpass('Apigee password: ')
 if not password: stop('Üres jelszó')
 auth = 'Basic '+base64.b64encode('{}:{}'.format(user,password)); del password
@@ -109,7 +110,9 @@ try:
             print('[{}] {}'.format('LÉTEZIK' if status == 200 else 'ÚJ',name))
 except RuntimeError as e: stop(str(e))
 print('Ügyfelek: {}; új appok: {}'.format(len(rows),sum((p[3] == 404 for p in plan))))
-if ask('A teljes lista letrehozasa ({})? Ird be: IGEN: '.format(', '.join(envs))) != 'IGEN': sys.exit(0)
+if ask('A teljes lista letrehozasa ({})? Ird be: IGEN: '.format(', '.join(envs))) != 'IGEN':
+    print('[MEGSZAKITVA]')
+    sys.exit(0)
 output='ugyfelek-eredmeny-'+datetime.datetime.now().strftime('%Y%m%d-%H%M%S')+'.csv'
 try:
     out=os.fdopen(os.open(output, os.O_WRONLY|os.O_CREAT|os.O_EXCL, 0o600),'wb')
