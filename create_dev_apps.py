@@ -40,7 +40,10 @@ if not hasattr(ssl, 'create_default_context'):
 parser = argparse.ArgumentParser(description='Apigee Developer Apps letrehozasa')
 parser.add_argument('csv_file', help='Bemeneti CSV fajl')
 parser.add_argument('--env-only', choices=['sandbox', 'prod'], help='Csak a megadott environment; alapertelmezes: mindketto')
+parser.add_argument('--email', '--developer-email', dest='developer_email', default=dev, help='Developer tulajdonos e-mail; alapertelmezes: konfiguralt dev')
 args = parser.parse_args()
+dev = args.developer_email.strip()
+if not re.match(r'^[^@\s]+@[^@\s]+$', dev): stop('Hibas Developer e-mail')
 envs = (args.env_only,) if args.env_only else ('sandbox', 'prod')
 selected_fields = [k for env in envs for k in (FIELDS[7:9] if env == 'prod' else FIELDS[9:11])]
 try:
@@ -141,6 +144,15 @@ with out:
                 if not c.get('consumerKey') or not c.get('consumerSecret'): raise RuntimeError('Hiányos credential; ellenőrizd az appot.')
                 k,s=FIELDS[7:9] if env=='prod' else FIELDS[9:11]
                 row[k],row[s]=c['consumerKey'].encode('utf-8'),c['consumerSecret'].encode('utf-8')
+                # Az Apigee credential issuedAt erteke epoch milliszekundum.
+                # Ha hianyzik, a sikeres letrehozas helyi datumat hasznaljuk.
+                try:
+                    issued = datetime.datetime.fromtimestamp(float(c['issuedAt']) / 1000.0)
+                    if float(c['issuedAt']) <= 0: raise ValueError('invalid issuedAt')
+                except (KeyError, TypeError, ValueError, OverflowError, OSError):
+                    issued = datetime.datetime.now()
+                    print('[FIGYELEM] issuedAt hianyzik vagy ervenytelen; helyi datum:', name)
+                row[FIELDS[12]] = issued.strftime('%Y.%m.%d.')
                 approved={p.get('apiproduct') for p in c.get('apiProducts',[]) if p.get('status')=='approved'}
                 if c.get('status')!='approved' or not set(PRODUCTS)<=approved or data.get('status')!='approved':
                     raise RuntimeError('App létrejött, kulcs mentve, de a teljes jóváhagyás nem igazolt.')
